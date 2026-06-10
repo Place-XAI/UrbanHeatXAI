@@ -1,9 +1,9 @@
-# GlobalCity — LCMI Global Urban Heat Explorer
+# UrbanHeatXAI — LCMI Global Urban Heat Explorer
 
 Interactive explorer for the global LCMI (Local Conditional Mutual Information)
 urban heat sensitivity atlas: **260 cities · 6 epochs (2000–2025) · day & night**.
 
-**Live site:** https://place-xai.github.io/GlobalCity/v1/
+**Live site:** https://place-xai.github.io/UrbanHeatXAI/v1/
 
 ## Views
 
