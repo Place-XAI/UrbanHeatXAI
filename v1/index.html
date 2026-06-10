@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LCMI Global Urban Heat Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>LCMI <span>Global Urban Heat Explorer</span></h1>
+    <div class="sub">Conditional thermal sensitivity · 304 cities · 6 epochs (2000–2025)</div>
+  </div>
+  <nav id="tabs">
+    <button class="tab active" data-view="explore">🗺 Map</button>
+    <button class="tab" data-view="city">🏙 City</button>
+    <button class="tab" data-view="compare">⚖ Compare</button>
+    <button class="tab" data-view="groups">👥 Groups</button>
+  </nav>
+  <div class="global-controls">
+    <div class="seg" id="outcomeSeg">
+      <button class="seg-btn active" data-outcome="day">☀ Day</button>
+      <button class="seg-btn" data-outcome="night">🌙 Night</button>
+    </div>
+  </div>
+</header>
+
+<div id="loading">Loading 304-city atlas …</div>
+
+<main hidden>
+
+<!-- ════════ VIEW 1: MAP / EXPLORE ════════ -->
+<section id="view-explore" class="view active">
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="map-panel">
+      <h3>Map metric</h3>
+      <label>Indicator
+        <select id="mapMetric"></select>
+      </label>
+      <label>Driver
+        <select id="mapDriver"></select>
+      </label>
+      <label>Epoch
+        <select id="mapEpoch"></select>
+      </label>
+      <div id="mapLegend" class="legend"></div>
+      <div class="hint">Click a city dot to open its dashboard.</div>
+      <h3 style="margin-top:14px">Ranking</h3>
+      <div id="mapRanking" class="ranking"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ VIEW 2: CITY DETAIL ════════ -->
+<section id="view-city" class="view">
+  <div class="controls-row">
+    <div class="city-search" id="citySearch1"></div>
+    <label class="inline">Ranking epoch
+      <select id="cityEpoch"></select>
+    </label>
+    <label class="inline">BW / K driver
+      <select id="cityDriver"></select>
+    </label>
+    <div class="section-toggles" id="cityToggles"></div>
+  </div>
+  <div id="cityInfo" class="info-card"></div>
+
+  <!-- Row 1: model fit · driver ranking · all-driver |β| trajectories -->
+  <div class="row3" id="cityTop">
+    <div class="card"><h4>Model fit R² &amp; pixel count</h4><div class="chart" id="ch-fit"></div></div>
+    <div class="card"><h4>Driver ranking — mean |β| <span class="muted" id="rankEpochLabel"></span></h4><div class="chart" id="ch-rank"></div></div>
+    <div class="card"><h4>All drivers — mean |β| 2000–2025</h4><div class="chart" id="ch-traj"></div></div>
+  </div>
+
+  <!-- Raw LST: day + night, 6 epochs each, unified legend right -->
+  <div class="card wide" id="lstBlock">
+    <h4>Raw land surface temperature — MODIS annual composite <span class="muted">6 epochs · unified scale per row</span></h4>
+    <div class="map-row" id="mr-lst-day"></div>
+    <div class="map-row" id="mr-lst-night"></div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Variable comparator: chips → per-variable blocks -->
+  <div class="controls-row">
+    <span class="lbl">Model variables:</span>
+    <div class="chips" id="cityVars"></div>
+  </div>
+  <div id="varBlocks"></div>
+
+  <div class="grid" id="cityCharts2">
+    <div class="card" data-sec="signed"><h4>Signed mean β trajectory <span class="muted">(+ warming / − cooling)</span></h4><div class="chart" id="ch-signed"></div></div>
+    <div class="card" data-sec="bw"><h4>Bandwidth search — CMI vs σ</h4><div class="chart" id="ch-bw"></div></div>
+    <div class="card" data-sec="ksearch"><h4>k-NN search — CMI vs k</h4><div class="chart" id="ch-k"></div></div>
+  </div>
+</section>
+
+<!-- ════════ VIEW 3: COMPARE ════════ -->
+<section id="view-compare" class="view">
+  <div class="controls-row">
+    <div class="city-search" id="citySearchA"></div>
+    <span class="vs">vs</span>
+    <div class="city-search" id="citySearchB"></div>
+    <label class="inline">Epoch
+      <select id="cmpEpoch"></select>
+    </label>
+  </div>
+  <div class="controls-row">
+    <span class="lbl">Indicators:</span>
+    <div class="chips" id="cmpDrivers"></div>
+    <span class="lbl" style="margin-left:18px">Statistic:</span>
+    <div class="seg small" id="cmpStat">
+      <button class="seg-btn active" data-stat="absbeta">mean |β|</button>
+      <button class="seg-btn" data-stat="meanbeta">signed β</button>
+    </div>
+  </div>
+  <div id="cmpInfo" class="info-duo"></div>
+  <div class="grid" id="cmpCharts">
+    <div class="card"><h4>Driver profile at epoch <span class="muted" id="cmpRadarEpoch"></span></h4><div class="chart" id="ch-cmp-radar"></div></div>
+    <div class="card"><h4>Model fit R² (WLS)</h4><div class="chart" id="ch-cmp-r2"></div></div>
+    <div class="card wide"><h4>Selected indicators — trajectories</h4><div class="chart tall" id="ch-cmp-traj"></div></div>
+  </div>
+  <div id="cmpVarBlocks"></div>
+</section>
+
+<!-- ════════ VIEW 4: GROUPS ════════ -->
+<section id="view-groups" class="view">
+  <div class="controls-row">
+    <label class="inline">Group cities by
+      <select id="grpBy">
+        <option value="dev">Development status</option>
+        <option value="income">Income group (World Bank)</option>
+        <option value="continent">Continent</option>
+        <option value="region">Region</option>
+        <option value="popTier">Population tier</option>
+        <option value="country">Country (≥3 cities)</option>
+      </select>
+    </label>
+    <label class="inline">Indicator
+      <select id="grpMetric"></select>
+    </label>
+    <label class="inline">Driver
+      <select id="grpDriver"></select>
+    </label>
+    <label class="inline">Epoch
+      <select id="grpEpoch"></select>
+    </label>
+  </div>
+  <div class="grid">
+    <div class="card wide"><h4>Distribution by group <span class="muted" id="grpBoxLabel"></span></h4><div class="chart tall" id="ch-grp-box"></div></div>
+    <div class="card wide"><h4>Group mean trajectories 2000–2025</h4><div class="chart tall" id="ch-grp-traj"></div></div>
+    <div class="card wide"><h4>Group summary table</h4><div id="grpTable" class="table-wrap"></div></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  LCMI — Local Conditional Mutual Information atlas · β in °C per SD of driver ·
+  Data: MODIS LST, GHSL, VIIRS, SRTM, JRC GSW · City metadata: GHS-UCDB R2019A
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="app.js?v=3"></script>
+</body>
+</html>
